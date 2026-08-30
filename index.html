@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bat upload</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem;
+    font-family: system-ui, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    line-height: 1.8; color: #1a1a1a; background: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e6e6e6; background: #16181c; }
+    a { color: #7fb3ff; }
+  }
+  h1 { font-size: 1.5rem; border-bottom: 1px solid #8884; padding-bottom: .5rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  footer { margin-top: 3rem; font-size: .85rem; opacity: .7; }
+  ul { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>bat upload</h1>
+
+<p>個人が自分用に作成した小さなツールです。手元の PC で生成した HTML ファイルを、
+自分の Google ドライブへアップロードして更新するためだけに使います。</p>
+
+<h2>できること</h2>
+<ul>
+  <li>指定したフォルダ内の HTML ファイルを、自分の Google ドライブの指定フォルダへ送る</li>
+  <li>2 回目以降は同名ファイルを上書き更新する（リンクが変わらないようにするため）</li>
+</ul>
+
+<h2>アクセスする範囲</h2>
+<p>要求する権限は <code>drive.file</code> のみです。これは
+<strong>このツール自身が作成したファイル</strong>にしかアクセスできない権限で、
+ドライブ内のそれ以外のファイルは読むことも書くこともできません。</p>
+
+<h2>ドキュメント</h2>
+<ul>
+  <li><a href="privacy.html">プライバシーポリシー</a></li>
+  <li><a href="terms.html">利用規約</a></li>
+</ul>
+
+<footer>最終更新: 2026年8月30日</footer>
+</body>
+</html>

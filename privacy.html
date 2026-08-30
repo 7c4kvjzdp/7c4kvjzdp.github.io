@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プライバシーポリシー | bat upload</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem;
+    font-family: system-ui, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    line-height: 1.8; color: #1a1a1a; background: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e6e6e6; background: #16181c; }
+    a { color: #7fb3ff; }
+    code { background: #ffffff14; }
+  }
+  h1 { font-size: 1.5rem; border-bottom: 1px solid #8884; padding-bottom: .5rem; }
+  h2 { font-size: 1.05rem; margin-top: 2.2rem; }
+  code { background: #0000000d; padding: .1em .35em; border-radius: 3px; font-size: .9em; }
+  ul { padding-left: 1.2rem; }
+  footer { margin-top: 3rem; font-size: .85rem; opacity: .7; }
+  .lead { opacity: .85; }
+</style>
+</head>
+<body>
+<h1>プライバシーポリシー</h1>
+<p class="lead">アプリケーション「bat upload」（以下「本ツール」）における個人情報および
+ユーザーデータの取り扱いについて定めます。</p>
+
+<h2>1. 本ツールの性質</h2>
+<p>本ツールは、個人が自分自身で利用するために作成したものです。利用者の PC 上でのみ動作し、
+開発者が運営するサーバーは存在しません。</p>
+
+<h2>2. 収集する情報</h2>
+<p><strong>開発者は、利用者のいかなる情報も収集しません。</strong>
+本ツールは利用状況の送信、アクセス解析、エラー報告のいずれも行いません。
+開発者が利用者のデータを受け取る経路は存在しません。</p>
+
+<h2>3. アクセスする Google ユーザーデータ</h2>
+<p>本ツールは Google Drive API に対し、次のスコープのみを要求します。</p>
+<ul>
+  <li><code>https://www.googleapis.com/auth/drive.file</code></li>
+</ul>
+<p>このスコープで扱えるのは<strong>本ツール自身が作成または開いたファイルに限られます</strong>。
+利用者の Google ドライブ内のそれ以外のファイル、フォルダ、共有アイテムには
+アクセスできません。</p>
+<p>本ツールがこの権限で行う操作は、利用者が指定したフォルダへの HTML ファイルの
+アップロードと、同名ファイルの上書き更新のみです。ファイルの内容が利用者の PC と
+Google ドライブの外へ送られることはありません。</p>
+
+<h2>4. 認証情報の保存</h2>
+<p>Google の認証によって発行されるアクセストークンおよび更新トークンは、
+利用者の PC のローカルファイル（<code>token.json</code>）にのみ保存されます。
+外部へ送信されることも、開発者が閲覧できる場所に保存されることもありません。</p>
+
+<h2>5. 第三者への提供</h2>
+<p>開発者はデータを保有しないため、第三者への提供、共同利用、販売のいずれも行いません。
+本ツールが通信する相手は Google の API のみです。</p>
+
+<h2>6. Google API サービスユーザーデータポリシーへの準拠</h2>
+<p>本ツールによる Google API から受け取った情報の使用および他アプリへの移転は、
+<a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>
+（限定的使用の要件を含む）を遵守します。</p>
+
+<h2>7. アクセス権の取り消しとデータの削除</h2>
+<p>利用者は次のいずれの方法でも、本ツールのアクセス権を取り消せます。</p>
+<ul>
+  <li>PC 上の <code>token.json</code> を削除する</li>
+  <li><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google アカウントの「サードパーティ アプリとサービス」</a>から本ツールのアクセス権を削除する</li>
+</ul>
+<p>アップロード済みのファイルは利用者の Google ドライブ内にあります。
+削除する場合は Google ドライブ上で削除してください。</p>
+
+<h2>8. 本ポリシーの変更</h2>
+<p>内容を変更する場合は、このページを更新し、末尾の最終更新日を改めます。</p>
+
+
+<p><a href="index.html">← トップに戻る</a></p>
+<footer>最終更新: 2026年8月30日</footer>
+</body>
+</html>
