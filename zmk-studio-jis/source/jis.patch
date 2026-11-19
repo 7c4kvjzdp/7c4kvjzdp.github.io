@@ -1,0 +1,181 @@
+diff --git a/index.html b/index.html
+index 307c8f7..43e8945 100644
+--- a/index.html
++++ b/index.html
+@@ -4,7 +4,7 @@
+     <meta charset="UTF-8" />
+     <link rel="icon" type="image/svg+xml" href="/zmk.svg" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <title>ZMK Studio</title>
++    <title>ZMK Studio (JIS)</title>
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/src/behaviors/HidUsagePicker.tsx b/src/behaviors/HidUsagePicker.tsx
+index 4cbf856..96ee0cd 100644
+--- a/src/behaviors/HidUsagePicker.tsx
++++ b/src/behaviors/HidUsagePicker.tsx
+@@ -18,6 +18,7 @@ import {
+   hid_usage_page_get_ids,
+ } from "../hid-usages";
+ import { useCallback, useMemo } from "react";
++import { jis_key, jis_picker_label } from "../jis";
+ import { ChevronDown } from "lucide-react";
+ 
+ export interface HidUsagePage {
+@@ -35,6 +36,26 @@ export interface HidUsagePickerProps {
+ 
+ type UsageSectionProps = HidUsagePage;
+ 
++// JIS 配列での入力文字を先頭に出し、元の（US 基準の）名前を薄く添える。
++// 入力欄の文字は選択中の項目名（textValue）になり、記号でも絞り込める。
++const jisTextValue = (page: number, id: number, name: string) => {
++  const k = jis_key(page, id);
++  return k ? jis_picker_label(page, id) ?? name : name;
++};
++
++const jisItemContent = (page: number, id: number, name: string) => {
++  const label = jis_picker_label(page, id);
++  if (!label) {
++    return name;
++  }
++  return (
++    <>
++      {label}
++      <span className="ml-2 text-base-content/40 text-xs">{name}</span>
++    </>
++  );
++};
++
+ const UsageSection = ({ id, min, max }: UsageSectionProps) => {
+   const info = useMemo(() => hid_usage_page_get_ids(id), [id]);
+ 
+@@ -59,8 +80,9 @@ const UsageSection = ({ id, min, max }: UsageSectionProps) => {
+           <ListBoxItem
+             className="rac-hover:bg-base-300 pl-3 relative rac-focus:bg-base-300 cursor-default select-none rac-selected:before:content-['✔'] before:absolute before:left-[0] before:top-[0]"
+             id={hid_usage_from_page_and_id(id, i.Id)}
++            textValue={jisTextValue(id, i.Id, i.Name)}
+           >
+-            {i.Name}
++            {jisItemContent(id, i.Id, i.Name)}
+           </ListBoxItem>
+         )}
+       </Collection>
+diff --git a/src/jis.ts b/src/jis.ts
+new file mode 100644
+index 0000000..2c4fa5c
+--- /dev/null
++++ b/src/jis.ts
+@@ -0,0 +1,82 @@
++// 日本語配列（JIS, Windows）で各 HID キーが入力する文字。
++// ZMK Studio の表示を JIS 配列の PC での実際の入力に合わせるための表。
++// base: そのまま押したとき / shift: Shift と一緒に押したとき
++export interface JisKey {
++  base: string;
++  shift?: string;
++}
++
++// HID Keyboard/Keypad page (0x07) の Usage ID -> JIS 表記
++export const JIS_KEYS: Record<number, JisKey> = {
++  0x1e: { base: "1", shift: "!" },
++  0x1f: { base: "2", shift: '"' },
++  0x20: { base: "3", shift: "#" },
++  0x21: { base: "4", shift: "$" },
++  0x22: { base: "5", shift: "%" },
++  0x23: { base: "6", shift: "&" },
++  0x24: { base: "7", shift: "'" },
++  0x25: { base: "8", shift: "(" },
++  0x26: { base: "9", shift: ")" },
++  0x27: { base: "0" },
++  0x2d: { base: "-", shift: "=" },
++  0x2e: { base: "^", shift: "~" },
++  0x2f: { base: "@", shift: "`" },
++  0x30: { base: "[", shift: "{" },
++  0x31: { base: "]", shift: "}" },
++  0x32: { base: "]", shift: "}" },
++  0x33: { base: ";", shift: "+" },
++  0x34: { base: ":", shift: "*" },
++  0x35: { base: "半角/全角" },
++  0x36: { base: ",", shift: "<" },
++  0x37: { base: ".", shift: ">" },
++  0x38: { base: "/", shift: "?" },
++  0x39: { base: "英数", shift: "CapsLock" },
++  0x87: { base: "\\ (ろ)", shift: "_" },
++  0x88: { base: "カタカナ/ひらがな" },
++  0x89: { base: "¥", shift: "|" },
++  0x8a: { base: "変換" },
++  0x8b: { base: "無変換" },
++  0x90: { base: "かな (Mac)" },
++  0x91: { base: "英数 (Mac)" },
++};
++
++// 配置図のキーに出す短いラベル
++const SHORT_LABELS: Record<number, string> = {
++  0x35: "半/全",
++  0x87: "\\",
++  0x88: "かな",
++  0x8a: "変換",
++  0x8b: "無変換",
++  0x90: "かな",
++  0x91: "英数",
++};
++
++const SHIFT_MASK = 0x02 | 0x20; // L Shift / R Shift（implicit mods のビット）
++
++export const jis_key = (page: number, id: number): JisKey | undefined =>
++  page === 7 ? JIS_KEYS[id] : undefined;
++
++// mods: usage の上位 8 ビット（implicit modifiers）
++export const jis_cap_label = (
++  page: number,
++  id: number,
++  mods: number
++): string | undefined => {
++  const k = jis_key(page, id);
++  if (!k) {
++    return undefined;
++  }
++  if (mods & SHIFT_MASK && k.shift) {
++    return k.shift;
++  }
++  return SHORT_LABELS[id] ?? k.base;
++};
++
++// キー選択の一覧に出す名前
++export const jis_picker_label = (page: number, id: number): string | undefined => {
++  const k = jis_key(page, id);
++  if (!k) {
++    return undefined;
++  }
++  return k.shift ? `${k.base}　（Shift: ${k.shift}）` : k.base;
++};
+diff --git a/src/keyboard/HidUsageLabel.tsx b/src/keyboard/HidUsageLabel.tsx
+index aa15195..c91415a 100644
+--- a/src/keyboard/HidUsageLabel.tsx
++++ b/src/keyboard/HidUsageLabel.tsx
+@@ -2,6 +2,7 @@ import {
+   hid_usage_get_labels,
+   hid_usage_page_and_id_from_usage,
+ } from "../hid-usages";
++import { jis_cap_label } from "../jis";
+ 
+ export interface HidUsageLabelProps {
+   hid_usage: number;
+@@ -13,11 +14,16 @@ function remove_prefix(s?: string) {
+ 
+ export const HidUsageLabel = ({ hid_usage }: HidUsageLabelProps) => {
+   let [page, id] = hid_usage_page_and_id_from_usage(hid_usage);
++  const mods = (hid_usage >>> 24) & 0xff;
+ 
+   // TODO: Do something with implicit mods!
+   page &= 0xff;
+ 
+-  let labels = hid_usage_get_labels(page, id);
++  // JIS 配列の PC で実際に入力される文字で表示する（Shift 付きも反映）
++  const jis = jis_cap_label(page, id, mods);
++  let labels = jis
++    ? { short: jis, med: jis, long: jis }
++    : hid_usage_get_labels(page, id);
+ 
+   return (
+     <span
