@@ -12,7 +12,7 @@ index 307c8f7..43e8945 100644
    <body>
      <div id="root"></div>
 diff --git a/src/behaviors/BehaviorBindingPicker.tsx b/src/behaviors/BehaviorBindingPicker.tsx
-index 8c3f54e..98f25ee 100644
+index 8c3f54e..573f27b 100644
 --- a/src/behaviors/BehaviorBindingPicker.tsx
 +++ b/src/behaviors/BehaviorBindingPicker.tsx
 @@ -7,6 +7,7 @@ import {
@@ -32,7 +32,26 @@ index 8c3f54e..98f25ee 100644
      [behaviors]
    );
  
-@@ -101,7 +102,7 @@ export const BehaviorBindingPicker = ({
+@@ -98,10 +99,26 @@ export const BehaviorBindingPicker = ({
+     setParam2(binding.param2);
+   }, [binding]);
+ 
++  // 2つ目の値を使わない選択肢（Bluetooth の「登録を消す」など）に変えたとき、
++  // 前の値（接続先の番号）が残ると無効な組み合わせになり、反映されない。
++  const changeParam1 = (value?: number) => {
++    setParam1(value);
++    const set = metadata?.find((s) =>
++      validateValue(
++        layers.map(({ id }) => id),
++        value,
++        s.param1
++      )
++    );
++    if (set && !set.param2?.length) {
++      setParam2(0);
++    }
++  };
++
    return (
      <div className="flex flex-col gap-2">
        <div>
@@ -41,7 +60,7 @@ index 8c3f54e..98f25ee 100644
          <select
            value={behaviorId}
            className="h-8 rounded"
-@@ -113,7 +114,7 @@ export const BehaviorBindingPicker = ({
+@@ -113,7 +130,7 @@ export const BehaviorBindingPicker = ({
          >
            {sortedBehaviors.map((b) => (
              <option key={b.id} value={b.id}>
@@ -50,6 +69,15 @@ index 8c3f54e..98f25ee 100644
              </option>
            ))}
          </select>
+@@ -124,7 +141,7 @@ export const BehaviorBindingPicker = ({
+           param1={param1}
+           param2={param2}
+           layers={layers}
+-          onParam1Changed={setParam1}
++          onParam1Changed={changeParam1}
+           onParam2Changed={setParam2}
+         />
+       )}
 diff --git a/src/behaviors/BehaviorParametersPicker.tsx b/src/behaviors/BehaviorParametersPicker.tsx
 index 1a1f035..da971a3 100644
 --- a/src/behaviors/BehaviorParametersPicker.tsx
