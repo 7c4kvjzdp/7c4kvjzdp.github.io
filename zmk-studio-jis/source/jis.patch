@@ -11,8 +11,89 @@ index 307c8f7..43e8945 100644
    </head>
    <body>
      <div id="root"></div>
+diff --git a/src/behaviors/BehaviorBindingPicker.tsx b/src/behaviors/BehaviorBindingPicker.tsx
+index 8c3f54e..98f25ee 100644
+--- a/src/behaviors/BehaviorBindingPicker.tsx
++++ b/src/behaviors/BehaviorBindingPicker.tsx
+@@ -7,6 +7,7 @@ import {
+ import { BehaviorBinding } from "@zmkfirmware/zmk-studio-ts-client/keymap";
+ import { BehaviorParametersPicker } from "./BehaviorParametersPicker";
+ import { validateValue } from "./parameters";
++import { behavior_option_name, compare_behaviors } from "../key-labels";
+ 
+ export interface BehaviorBindingPickerProps {
+   binding: BehaviorBinding;
+@@ -55,7 +56,7 @@ export const BehaviorBindingPicker = ({
+   );
+ 
+   const sortedBehaviors = useMemo(
+-    () => behaviors.sort((a, b) => a.displayName.localeCompare(b.displayName)),
++    () => behaviors.sort((a, b) => compare_behaviors(a.displayName, b.displayName)),
+     [behaviors]
+   );
+ 
+@@ -101,7 +102,7 @@ export const BehaviorBindingPicker = ({
+   return (
+     <div className="flex flex-col gap-2">
+       <div>
+-        <label>Behavior: </label>
++        <label>動作: </label>
+         <select
+           value={behaviorId}
+           className="h-8 rounded"
+@@ -113,7 +114,7 @@ export const BehaviorBindingPicker = ({
+         >
+           {sortedBehaviors.map((b) => (
+             <option key={b.id} value={b.id}>
+-              {b.displayName}
++              {behavior_option_name(b.displayName)}
+             </option>
+           ))}
+         </select>
+diff --git a/src/behaviors/BehaviorParametersPicker.tsx b/src/behaviors/BehaviorParametersPicker.tsx
+index 1a1f035..da971a3 100644
+--- a/src/behaviors/BehaviorParametersPicker.tsx
++++ b/src/behaviors/BehaviorParametersPicker.tsx
+@@ -1,6 +1,7 @@
+ import { BehaviorBindingParametersSet } from "@zmkfirmware/zmk-studio-ts-client/behaviors";
+ import { ParameterValuePicker } from "./ParameterValuePicker";
+ import { validateValue } from "./parameters";
++import { is_hold_tap } from "../key-labels";
+ 
+ export interface BehaviorParametersPickerProps {
+   param1?: number;
+@@ -19,11 +20,13 @@ export const BehaviorParametersPicker = ({
+   onParam1Changed,
+   onParam2Changed,
+ }: BehaviorParametersPickerProps) => {
++  const hold_tap = is_hold_tap(metadata);
+   if (param1 === undefined) {
+     return (
+       <div>
+         <ParameterValuePicker
+           values={metadata.flatMap((m) => m.param1)}
++          label={hold_tap ? "長押し" : undefined}
+           onValueChanged={onParam1Changed}
+           layers={layers}
+         />
+@@ -42,6 +45,7 @@ export const BehaviorParametersPicker = ({
+         <ParameterValuePicker
+           values={metadata.flatMap((m) => m.param1)}
+           value={param1}
++          label={hold_tap ? "長押し" : undefined}
+           layers={layers}
+           onValueChanged={onParam1Changed}
+         />
+@@ -49,6 +53,7 @@ export const BehaviorParametersPicker = ({
+           <ParameterValuePicker
+             values={set!.param2}
+             value={param2}
++            label={hold_tap ? "軽く押す" : undefined}
+             layers={layers}
+             onValueChanged={onParam2Changed}
+           />
 diff --git a/src/behaviors/HidUsagePicker.tsx b/src/behaviors/HidUsagePicker.tsx
-index 4cbf856..96ee0cd 100644
+index 4cbf856..6512341 100644
 --- a/src/behaviors/HidUsagePicker.tsx
 +++ b/src/behaviors/HidUsagePicker.tsx
 @@ -18,6 +18,7 @@ import {
@@ -61,6 +142,90 @@ index 4cbf856..96ee0cd 100644
            </ListBoxItem>
          )}
        </Collection>
+@@ -83,11 +105,11 @@ const mod_labels: Record<Mods, string> = {
+   [Mods.LeftControl]: "L Ctrl",
+   [Mods.LeftShift]: "L Shift",
+   [Mods.LeftAlt]: "L Alt",
+-  [Mods.LeftGUI]: "L GUI",
++  [Mods.LeftGUI]: "L Win",
+   [Mods.RightControl]: "R Ctrl",
+   [Mods.RightShift]: "R Shift",
+   [Mods.RightAlt]: "R Alt",
+-  [Mods.RightGUI]: "R GUI",
++  [Mods.RightGUI]: "R Win",
+ };
+ 
+ const all_mods = [
+diff --git a/src/behaviors/ParameterValuePicker.tsx b/src/behaviors/ParameterValuePicker.tsx
+index ca0aaae..3685d85 100644
+--- a/src/behaviors/ParameterValuePicker.tsx
++++ b/src/behaviors/ParameterValuePicker.tsx
+@@ -1,8 +1,10 @@
+ import { BehaviorParameterValueDescription } from "@zmkfirmware/zmk-studio-ts-client/behaviors";
+ import { HidUsagePicker } from "./HidUsagePicker";
++import { option_name, param_name } from "../key-labels";
+ 
+ export interface ParameterValuePickerProps {
+   value?: number;
++  label?: string;
+   values: BehaviorParameterValueDescription[];
+   layers: { id: number; name: string }[];
+   onValueChanged: (value?: number) => void;
+@@ -10,6 +12,7 @@ export interface ParameterValuePickerProps {
+ 
+ export const ParameterValuePicker = ({
+   value,
++  label,
+   values,
+   layers,
+   onValueChanged,
+@@ -19,13 +22,17 @@ export const ParameterValuePicker = ({
+   } else if (values.every((v) => v.constant !== undefined)) {
+     return (
+       <div>
++        {label && <label>{label}: </label>}
+         <select
+-          value={value}
++          value={values.some((v) => v.constant === value) ? value : ""}
+           className="h-8 rounded"
+           onChange={(e) => onValueChanged(parseInt(e.target.value))}
+         >
++          <option value="" disabled hidden>
++            選んでください
++          </option>
+           {values.map((v) => (
+-            <option value={v.constant}>{v.name}</option>
++            <option value={v.constant}>{option_name(v.name)}</option>
+           ))}
+         </select>
+       </div>
+@@ -34,7 +41,7 @@ export const ParameterValuePicker = ({
+     if (values[0].range) {
+       return (
+         <div>
+-          <label>{values[0].name}: </label>
++          <label>{label ?? param_name(values[0].name)}: </label>
+           <input
+             type="number"
+             min={values[0].range.min}
+@@ -48,7 +55,7 @@ export const ParameterValuePicker = ({
+       return (
+         <HidUsagePicker
+           onValueChanged={onValueChanged}
+-          label={values[0].name}
++          label={label ?? param_name(values[0].name)}
+           value={value}
+           usagePages={[
+             { id: 7, min: 4, max: values[0].hidUsage.keyboardMax },
+@@ -59,7 +66,7 @@ export const ParameterValuePicker = ({
+     } else if (values[0].layerId) {
+       return (
+         <div>
+-          <label>{values[0].name}: </label>
++          <label>{label ?? param_name(values[0].name)}: </label>
+           <select
+             value={value}
+             className="h-8 rounded"
 diff --git a/src/jis.ts b/src/jis.ts
 new file mode 100644
 index 0000000..2c4fa5c
@@ -149,6 +314,295 @@ index 0000000..2c4fa5c
 +  }
 +  return k.shift ? `${k.base}　（Shift: ${k.shift}）` : k.base;
 +};
+diff --git a/src/key-labels.ts b/src/key-labels.ts
+new file mode 100644
+index 0000000..0c60ec8
+--- /dev/null
++++ b/src/key-labels.ts
+@@ -0,0 +1,283 @@
++// 配置図のキーと、動作（Behavior）の選択欄に出す日本語の表示。
++// 表示だけを変える。キーボードに送る値（behaviorId / param）は変えない。
++import type {
++  BehaviorBindingParametersSet,
++  BehaviorParameterValueDescription,
++  GetBehaviorDetailsResponse,
++} from "@zmkfirmware/zmk-studio-ts-client/behaviors";
++import {
++  hid_usage_get_labels,
++  hid_usage_page_and_id_from_usage,
++} from "./hid-usages";
++import { jis_cap_label, jis_key } from "./jis";
++
++export interface KeyCap {
++  head?: string; // 上の小さい文字（組み合わせる修飾キー、機能の分類）
++  main: string; // 中央の文字（改行可）
++  foot?: string; // 下の小さい文字（長押しの動作など）
++}
++
++// ZMK が送ってくる動作名 -> 日本語名。並びは選択欄の順番にもなる。
++const BEHAVIOR_NAMES: Record<string, string> = {
++  "Key Press": "普通のキー",
++  "Mod-Tap": "長押しで修飾キー",
++  "Layer-Tap": "長押しでレイヤー",
++  "Layer-Tap Mouse": "長押しでレイヤー＋クリック",
++  LAYER_TAP_TO_0: "長押しでレイヤー（押すとL0に戻る）",
++  lt_to_layer_0: "長押しでレイヤー（押すとL0に戻る）",
++  "Mouse Key Press": "マウスのボタン",
++  "Momentary Layer": "押す間だけレイヤー",
++  "Toggle Layer": "レイヤーのオン／オフ",
++  "To Layer": "レイヤーへ移動",
++  "Sticky Layer": "次の1打だけレイヤー",
++  "Sticky Key": "次の1打だけ修飾キー",
++  "Key Toggle": "キーを押したまま固定",
++  "Key Repeat": "直前のキーを繰り返す",
++  "Caps Word": "1単語だけ大文字",
++  "Grave/Escape": "Esc（修飾キーと一緒なら半角/全角）",
++  TO_LAYER_0: "L0に戻ってキー",
++  to_layer_0: "L0に戻ってキー",
++  Bluetooth: "Bluetooth",
++  "Output Selection": "USB／Bluetooth 切替",
++  Transparent: "下のレイヤーと同じ（▽）",
++  None: "無効（何もしない）",
++  Bootloader: "書き込みモード",
++  Reset: "再起動",
++  "Studio Unlock": "Studio のロック解除",
++  "External Power": "外部電源",
++  Backlight: "バックライト",
++  Underglow: "LED",
++};
++const BEHAVIOR_ORDER = Object.keys(BEHAVIOR_NAMES);
++
++// 選択肢の名前 -> [選択欄での名前, キーでの表示]
++const OPTION_NAMES: Record<string, [string, string]> = {
++  MB1: ["左クリック", "左\nクリック"],
++  MB2: ["右クリック", "右\nクリック"],
++  MB3: ["中クリック", "中\nクリック"],
++  MB4: ["戻る", "戻る"],
++  MB5: ["進む", "進む"],
++  "Next Profile": ["次の接続先", "次の\n接続先"],
++  "Previous Profile": ["前の接続先", "前の\n接続先"],
++  "Clear All Profiles": ["登録をすべて消す", "登録を\n全消去"],
++  "Clear Selected Profile": ["今の接続先の登録を消す", "この登録\nを消去"],
++  "Select Profile": ["接続先を選ぶ", "接続先"],
++  "Disconnect Profile": ["接続を切る", "切断"],
++  "Toggle Outputs": ["USB と Bluetooth を切り替え", "USB/BT\n切替"],
++  "USB Output": ["USB に出力", "USB"],
++  "BLE Output": ["Bluetooth に出力", "BT"],
++};
++
++// 1つの表示で済む動作
++const FIXED_CAPS: Record<string, KeyCap> = {
++  Transparent: { main: "▽" },
++  None: { main: "無効" },
++  Bootloader: { main: "書込\nモード" },
++  Reset: { main: "再起動" },
++  "Studio Unlock": { main: "Studio\n解除" },
++  "Key Repeat": { main: "直前を\n繰返す" },
++  "Caps Word": { main: "1単語\n大文字" },
++  "Grave/Escape": { main: "Esc\n半/全" },
++  "External Power": { main: "外部\n電源" },
++  TO_LAYER_0: { main: "L0へ\n＋キー" },
++  to_layer_0: { main: "L0へ\n＋キー" },
++};
++
++// よく使うキーの短い名前（JIS の記号は jis.ts）
++const KEY_NAMES: Record<number, string> = {
++  0x28: "Enter",
++  0x29: "Esc",
++  0x2a: "Back\nSpace",
++  0x2b: "Tab",
++  0x2c: "Space",
++  0x46: "Print\nScreen",
++  0x47: "Scroll\nLock",
++  0x48: "Pause",
++  0x49: "Insert",
++  0x4a: "Home",
++  0x4b: "Page\nUp",
++  0x4c: "Delete",
++  0x4d: "End",
++  0x4e: "Page\nDown",
++  0x53: "Num\nLock",
++  0x54: "Num /",
++  0x55: "Num *",
++  0x56: "Num -",
++  0x57: "Num +",
++  0x58: "Num\nEnter",
++  0x63: "Num .",
++  0x65: "メニュー",
++  0xe0: "Ctrl",
++  0xe1: "Shift",
++  0xe2: "Alt",
++  0xe3: "Win",
++  0xe4: "右Ctrl",
++  0xe5: "右Shift",
++  0xe6: "右Alt",
++  0xe7: "右Win",
++};
++for (let i = 0; i < 10; i++) {
++  KEY_NAMES[0x59 + i] = `Num ${(i + 1) % 10}`;
++}
++
++const MOD_NAMES: [number, string][] = [
++  [0x11, "Ctrl"],
++  [0x22, "Sft"],
++  [0x44, "Alt"],
++  [0x88, "Win"],
++];
++const SHIFT_MASK = 0x22;
++
++// HID キー -> キーの表示
++export const hid_cap = (usage: number): KeyCap => {
++  const [rawPage, id] = hid_usage_page_and_id_from_usage(usage);
++  const page = rawPage & 0xff;
++  let mods = (usage >>> 24) & 0xff;
++
++  let main: string | undefined;
++  if (mods && (mods & ~SHIFT_MASK) === 0 && jis_key(page, id)?.shift) {
++    // Shift だけなら、Shift を押したときの文字で表す
++    main = jis_cap_label(page, id, mods);
++    mods = 0;
++  } else {
++    main =
++      jis_cap_label(page, id, 0) ??
++      (page === 7 ? KEY_NAMES[id] : undefined) ??
++      hid_usage_get_labels(page, id).short?.replace(/^Keyboard /, "");
++  }
++
++  const head = MOD_NAMES.filter(([m]) => mods & m)
++    .map(([, n]) => n)
++    .join("+");
++  return { main: main ?? "", head: head || undefined };
++};
++
++const one_line = (s: string) => s.replace(/\n/g, "");
++
++const is_layer = (v?: BehaviorParameterValueDescription[]) =>
++  !!v?.length && v.every((d) => d.layerId !== undefined);
++const is_hid = (v?: BehaviorParameterValueDescription[]) =>
++  !!v?.length && v.every((d) => d.hidUsage !== undefined);
++const is_constant = (v?: BehaviorParameterValueDescription[]) =>
++  !!v?.length && v.every((d) => d.constant !== undefined);
++
++// 「長押し／軽く押す」の2つを持つ動作か
++export const is_hold_tap = (metadata?: BehaviorBindingParametersSet[]) => {
++  const s = metadata?.length === 1 ? metadata[0] : undefined;
++  return (
++    !!s &&
++    (is_layer(s.param1) || is_hid(s.param1)) &&
++    (is_hid(s.param2) || is_constant(s.param2))
++  );
++};
++
++export interface CapLayer {
++  id: number;
++}
++
++export const binding_cap = (
++  behavior: GetBehaviorDetailsResponse | undefined,
++  param1: number,
++  param2: number,
++  layers: CapLayer[]
++): KeyCap => {
++  if (!behavior) {
++    return { main: "不明" };
++  }
++  const name = behavior.displayName;
++  if (FIXED_CAPS[name]) {
++    return FIXED_CAPS[name];
++  }
++
++  const layer = (id: number) => {
++    const index = layers.findIndex((l) => l.id === id);
++    return `L${index < 0 ? id : index}`;
++  };
++  const value = (
++    v: number,
++    descriptions: BehaviorParameterValueDescription[]
++  ): KeyCap => {
++    const constant = descriptions.find((d) => d.constant === v);
++    if (constant) {
++      return { main: OPTION_NAMES[constant.name]?.[1] ?? constant.name };
++    }
++    if (is_layer(descriptions)) {
++      return { main: layer(v) };
++    }
++    if (is_hid(descriptions)) {
++      return hid_cap(v);
++    }
++    return { main: v.toString() };
++  };
++
++  switch (name) {
++    case "Key Press":
++      return hid_cap(param1);
++    case "Momentary Layer":
++      return { main: layer(param1), foot: "押す間" };
++    case "Toggle Layer":
++      return { main: layer(param1), foot: "オン/オフ" };
++    case "To Layer":
++      return { main: layer(param1), foot: "へ移動" };
++    case "Sticky Layer":
++      return { main: layer(param1), foot: "次の1打" };
++    case "Sticky Key":
++      return { ...hid_cap(param1), foot: "次の1打" };
++    case "Key Toggle":
++      return { ...hid_cap(param1), foot: "固定" };
++  }
++
++  const metadata = behavior.metadata;
++  if (is_hold_tap(metadata)) {
++    const hold = value(param1, metadata[0].param1);
++    const hold_text = [hold.head, one_line(hold.main)].filter(Boolean).join("+");
++    return { ...value(param2, metadata[0].param2), foot: `長押${hold_text}` };
++  }
++
++  // Bluetooth など、選択肢（と番号）を持つ動作
++  const set =
++    metadata.find((s) => s.param1.some((d) => d.constant === param1)) ??
++    metadata[0];
++  if (set?.param1.length) {
++    const first = value(param1, set.param1);
++    if (name === "Bluetooth" && set.param2.length) {
++      // 番号は 0 始まりなので「何台目」に直す
++      return { head: "BT", main: `${param2 + 1}台目`, foot: first.main };
++    }
++    const head = name === "Bluetooth" ? "BT" : first.head;
++    return {
++      ...first,
++      head: name === "Output Selection" ? "出力" : head,
++      foot: set.param2.length ? param2.toString() : first.foot,
++    };
++  }
++
++  // 引数の情報が無い自作の動作は、名前だけ出す
++  return { main: behavior_name(name) };
++};
++
++export const behavior_name = (name: string) => BEHAVIOR_NAMES[name] ?? name;
++
++// 選択欄での名前。元の名前も残す
++export const behavior_option_name = (name: string) => {
++  const ja = behavior_name(name);
++  return ja === name ? name : `${ja}　[${name}]`;
++};
++
++export const compare_behaviors = (a: string, b: string) => {
++  const order = (n: string) => {
++    const i = BEHAVIOR_ORDER.indexOf(n);
++    return i < 0 ? BEHAVIOR_ORDER.length : i;
++  };
++  return order(a) - order(b) || a.localeCompare(b);
++};
++
++export const option_name = (name: string) =>
++  OPTION_NAMES[name] ? `${OPTION_NAMES[name][0]}　[${name}]` : name;
++
++const PARAM_NAMES: Record<string, string> = {
++  Key: "キー",
++  Layer: "レイヤー",
++  Profile: "接続先の番号（0 が1台目）",
++};
++export const param_name = (name: string) => PARAM_NAMES[name] ?? name;
 diff --git a/src/keyboard/HidUsageLabel.tsx b/src/keyboard/HidUsageLabel.tsx
 index aa15195..c91415a 100644
 --- a/src/keyboard/HidUsageLabel.tsx
@@ -179,3 +633,99 @@ index aa15195..c91415a 100644
  
    return (
      <span
+diff --git a/src/keyboard/KeyCapLabel.tsx b/src/keyboard/KeyCapLabel.tsx
+new file mode 100644
+index 0000000..a548f76
+--- /dev/null
++++ b/src/keyboard/KeyCapLabel.tsx
+@@ -0,0 +1,46 @@
++import type { KeyCap } from "../key-labels";
++
++const small =
++  "absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-light opacity-80";
++
++// 半角 1、全角 2 として数えた幅
++const text_width = (s: string) =>
++  [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0xff ? 2 : 1), 0);
++
++// キーの幅（約46px）に収まる文字サイズ
++const fit = (s: string, max: number) =>
++  Math.max(
++    6,
++    Math.min(max, Math.floor(70 / Math.max(...s.split("\n").map(text_width))))
++  );
++
++export const KeyCapLabel = ({ head, main, foot }: KeyCap) => {
++  const lines = main.split("\n").length;
++  const max = lines > 1 ? (head || foot ? 10 : 12) : 16;
++  return (
++    <>
++      {head && (
++        <span
++          className={`${small} top-0.5`}
++          style={{ fontSize: fit(head, 9), lineHeight: 1.1 }}
++        >
++          {head}
++        </span>
++      )}
++      <span
++        className="whitespace-pre text-center"
++        style={{ fontSize: fit(main, max), lineHeight: 1.1 }}
++      >
++        {main}
++      </span>
++      {foot && (
++        <span
++          className={`${small} bottom-0.5`}
++          style={{ fontSize: fit(foot, 9), lineHeight: 1.1 }}
++        >
++          {foot}
++        </span>
++      )}
++    </>
++  );
++};
+diff --git a/src/keyboard/Keymap.tsx b/src/keyboard/Keymap.tsx
+index a23563d..a6efc8c 100644
+--- a/src/keyboard/Keymap.tsx
++++ b/src/keyboard/Keymap.tsx
+@@ -8,7 +8,8 @@ import {
+   LayoutZoom,
+   PhysicalLayout as PhysicalLayoutComp,
+ } from "./PhysicalLayout";
+-import { HidUsageLabel } from "./HidUsageLabel";
++import { KeyCapLabel } from "./KeyCapLabel";
++import { binding_cap } from "../key-labels";
+ 
+ type BehaviorMap = Record<number, GetBehaviorDetailsResponse>;
+ 
+@@ -48,11 +49,10 @@ export const Keymap = ({
+       };
+     }
+ 
++    const binding = keymap.layers[selectedLayerIndex].bindings[i];
++
+     return {
+       id: `${keymap.layers[selectedLayerIndex].id}-${i}`,
+-      header:
+-        behaviors[keymap.layers[selectedLayerIndex].bindings[i].behaviorId]
+-          ?.displayName || "Unknown",
+       x: k.x / 100.0,
+       y: k.y / 100.0,
+       width: k.width / 100,
+@@ -61,8 +61,13 @@ export const Keymap = ({
+       rx: (k.rx || 0) / 100.0,
+       ry: (k.ry || 0) / 100.0,
+       children: (
+-        <HidUsageLabel
+-          hid_usage={keymap.layers[selectedLayerIndex].bindings[i].param1}
++        <KeyCapLabel
++          {...binding_cap(
++            behaviors[binding.behaviorId],
++            binding.param1,
++            binding.param2,
++            keymap.layers
++          )}
+         />
+       ),
+     };
